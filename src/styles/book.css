@@ -1,0 +1,455 @@
+/* ════════════════ 机（画面全体） ════════════════ */
+
+.scene {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 40px 20px;
+  overflow: hidden;
+  position: relative;
+}
+
+.hint {
+  margin: 0;
+  font-size: 12px;
+  color: #8a8371;
+  letter-spacing: 0.15em;
+  text-align: center;
+  min-height: 1em;
+}
+
+.sound-toggle {
+  position: fixed;
+  top: 12px;
+  right: 14px;
+  z-index: 2000;
+  font-size: 11px;
+  color: var(--muted);
+  background: rgba(247, 244, 234, 0.6);
+  border: 1px solid #cfc7b4;
+  border-radius: 999px;
+  padding: 4px 12px;
+  cursor: pointer;
+  letter-spacing: 0.08em;
+}
+
+.sound-toggle[aria-pressed='true'] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+/* ════════════════ 本 ════════════════ */
+
+.stage {
+  position: relative;
+  width: calc(960px * var(--scale, 1));
+  height: calc(620px * var(--scale, 1));
+  flex: none;
+}
+
+.stage__scale {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 960px;
+  height: 620px;
+  transform: scale(var(--scale, 1));
+  transform-origin: 0 0;
+}
+
+.book {
+  position: relative;
+  width: 960px;
+  height: 620px;
+  transform: translateX(-240px);
+  transition: transform 0.9s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.book.is-open {
+  transform: translateX(0);
+}
+
+.book.no-anim,
+.book.no-anim * {
+  transition: none !important;
+}
+
+/* 紙 1 枚 */
+.leaf {
+  position: absolute;
+  top: 0;
+  left: 480px;
+  width: 480px;
+  height: 620px;
+  transform-origin: 0 50%;
+}
+
+.face {
+  position: absolute;
+  inset: 0;
+  border-radius: 0 6px 6px 0;
+  box-shadow:
+    0 0 calc(36px * var(--lift, 0)) rgba(24, 16, 4, calc(0.3 * var(--lift, 0))),
+    1px 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.face--back {
+  transform: scaleX(-1);
+  border-radius: 6px 0 0 6px;
+}
+
+/* 束の下の紙ほど少し暗く（厚みが見えるように） */
+.face::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgba(70, 56, 30, var(--dim, 0));
+  pointer-events: none;
+  z-index: 6;
+}
+
+/* めくっている紙の陰影（角度に応じて --shade が 0〜1 に変わる） */
+.face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: var(--shade, 0);
+  pointer-events: none;
+  z-index: 7;
+}
+
+.face--front::after {
+  background: linear-gradient(to right, rgba(28, 20, 8, 0.34) 0%, rgba(28, 20, 8, 0.12) 38%, rgba(255, 250, 235, 0.12) 80%, rgba(28, 20, 8, 0.06) 100%);
+}
+
+.face--back::after {
+  background: linear-gradient(to left, rgba(28, 20, 8, 0.34) 0%, rgba(28, 20, 8, 0.12) 38%, rgba(255, 250, 235, 0.12) 80%, rgba(28, 20, 8, 0.06) 100%);
+}
+
+/* 裏見返し（すべてめくり終えたときの右ページ） */
+.book__base {
+  position: absolute;
+  top: 0;
+  left: 480px;
+  width: 480px;
+  height: 620px;
+  box-shadow: 8px 12px 14px rgba(0, 0, 0, 0.16);
+}
+
+/* 下のページに落ちる影 */
+.book__shadow {
+  position: absolute;
+  top: 0;
+  width: 480px;
+  height: 620px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 200;
+}
+
+.book__shadow--r {
+  left: 480px;
+  border-radius: 0 6px 6px 0;
+}
+
+.book__shadow--l {
+  left: 0;
+  border-radius: 6px 0 0 6px;
+}
+
+.book__shadow > div {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 0;
+  opacity: 0;
+}
+
+.book__shadow--r > div {
+  background: linear-gradient(to right, rgba(30, 22, 10, 0.4), rgba(30, 22, 10, 0.12) 45%, rgba(30, 22, 10, 0));
+}
+
+.book__shadow--l > div {
+  background: linear-gradient(to left, rgba(30, 22, 10, 0.4), rgba(30, 22, 10, 0.12) 45%, rgba(30, 22, 10, 0));
+}
+
+/* ════════════════ しおり ════════════════ */
+
+/* z-index を持たせない（しおり 1 本ずつを紙の束の間に挟むため） */
+.tabs {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+}
+
+.tab {
+  position: absolute;
+  display: block;
+  background: var(--cream);
+  color: var(--ink-2);
+  border: 1.5px solid var(--ink-2);
+  border-radius: 0 4px 4px 0;
+  padding: 14px 7px 14px 26px;
+  font-size: 13px;
+  letter-spacing: 0.2em;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.12);
+  transition:
+    transform 0.2s,
+    background-color 0.3s,
+    color 0.3s;
+}
+
+.tab__label {
+  display: block;
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+}
+
+.tab:hover {
+  transform: translateX(4px);
+}
+
+.tab.is-active {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* ════════════════ ページの端・角（つまんでめくる） ════════════════ */
+
+.zone {
+  position: absolute;
+  z-index: 900;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+}
+
+.zone--next-edge {
+  left: 936px;
+  top: 0;
+  width: 24px;
+  height: 620px;
+}
+
+.zone--next-corner {
+  left: 902px;
+  top: 562px;
+  width: 58px;
+  height: 58px;
+}
+
+.zone--prev-edge {
+  left: 0;
+  top: 0;
+  width: 24px;
+  height: 620px;
+}
+
+.zone--prev-corner {
+  left: 0;
+  top: 0;
+  width: 58px;
+  height: 58px;
+}
+
+.book.at-start .zone--prev-edge,
+.book.at-start .zone--prev-corner,
+.book.at-end .zone--next-edge,
+.book.at-end .zone--next-corner {
+  display: none;
+}
+
+/* 角のめくれ：ふだんは見せず、角（または端）にカーソルを近づけたときだけ浮かせる */
+.curl {
+  position: absolute;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  transition:
+    width 0.22s ease,
+    height 0.22s ease,
+    opacity 0.15s ease;
+  pointer-events: none;
+  filter: drop-shadow(-1px -1px 2px rgba(40, 30, 10, 0.18));
+}
+
+.zone--next-corner .curl {
+  right: 0;
+  bottom: 0;
+  border-radius: 0 0 6px 0;
+  background: linear-gradient(to bottom right, #fffdf6 0%, #ece6d6 38%, #d6cdb8 49.5%, rgba(60, 46, 20, 0.28) 50%, #e6dfce 52%, #efe9dc 100%);
+}
+
+.zone--prev-corner .curl {
+  left: 0;
+  top: 0;
+  border-radius: 6px 0 0 0;
+  background: linear-gradient(to top left, #fffdf6 0%, #ece6d6 38%, #d6cdb8 49.5%, rgba(60, 46, 20, 0.28) 50%, #e6dfce 52%, #efe9dc 100%);
+}
+
+@media (hover: hover) {
+  .zone:hover .curl,
+  .book:has(.zone--next-edge:hover) .zone--next-corner .curl,
+  .book:has(.zone--prev-edge:hover) .zone--prev-corner .curl {
+    width: 36px;
+    height: 36px;
+    opacity: 1;
+  }
+}
+
+.zone:focus-visible .curl {
+  width: 36px;
+  height: 36px;
+  opacity: 1;
+}
+
+/* つまんだ直後・めくっている間は消す（戻すときもアニメーションさせない）。
+   上のホバー指定より必ず優先させるため !important */
+.book.is-turning .curl,
+.book .zone.is-suppressed .curl,
+.book.at-start .zone--next-corner .curl {
+  width: 0 !important;
+  height: 0 !important;
+  opacity: 0 !important;
+  transition: none !important;
+}
+
+.pager {
+  display: none;
+}
+
+/* ════════════════ 1 ページ表示（スマホ・縦長の画面） ════════════════ */
+
+.scene[data-mode='single'] {
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 36px 7px 10px;
+}
+
+.scene[data-mode='single'] .hint--top {
+  display: none;
+}
+
+.scene[data-mode='single'] .hint--bottom {
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+}
+
+.scene[data-mode='single'] .stage {
+  width: calc(var(--pw) + 34px);
+  height: var(--ph);
+}
+
+.scene[data-mode='single'] .stage__scale {
+  width: auto;
+  height: auto;
+  transform: none;
+}
+
+.scene[data-mode='single'] .book {
+  width: var(--pw);
+  height: var(--ph);
+  transform: none;
+  touch-action: pan-y;
+}
+
+.scene[data-mode='single'] .leaf,
+.scene[data-mode='single'] .book__base,
+.scene[data-mode='single'] .book__shadow {
+  left: 0;
+  width: var(--pw);
+  height: var(--ph);
+}
+
+.scene[data-mode='single'] .book__shadow--l,
+.scene[data-mode='single'] .zone--next-edge,
+.scene[data-mode='single'] .zone--prev-edge,
+.scene[data-mode='single'] .zone--prev-corner {
+  display: none;
+}
+
+.scene[data-mode='single'] .zone--next-corner {
+  left: calc(var(--pw) - 50px);
+  top: calc(var(--ph) - 50px);
+  width: 50px;
+  height: 50px;
+}
+
+.scene[data-mode='single'] .tabs {
+  left: calc(var(--pw) - 3px);
+  top: 16px;
+  width: auto;
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 950;
+}
+
+.scene[data-mode='single'] .tab {
+  position: static;
+  padding: 10px 6px 10px 9px;
+  font-size: 12px;
+  letter-spacing: 0.15em;
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.12);
+}
+
+.scene[data-mode='single'] .tab:hover {
+  transform: none;
+}
+
+.scene[data-mode='single'] .pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: calc(var(--pw) + 34px);
+  padding-right: 34px;
+}
+
+.pager__btn {
+  font-size: 13px;
+  color: var(--accent);
+  background: var(--accent-bg);
+  border: 1.5px solid var(--accent);
+  border-radius: 4px;
+  padding: 7px 14px;
+  cursor: pointer;
+}
+
+.pager__btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.pager__label {
+  font-size: 12px;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+  text-align: center;
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.scene[data-mode='single'] .sound-toggle {
+  top: 8px;
+  right: 8px;
+  font-size: 10.5px;
+  padding: 3px 10px;
+}

@@ -1,0 +1,14 @@
+node_modules/
+dist/
+
+# npm なしで見るための確認用スナップショット（ソースからいつでも作り直せる）
+preview.html
+
+# 元の顔写真（高解像度）。サイトで使うのは public/photo.jpg だけ
+顔写真.jpeg
+
+# デザインの書き出しファイル
+*.zip
+
+.DS_Store
+Thumbs.db
