@@ -374,6 +374,13 @@
   touch-action: pan-y;
 }
 
+/* ページの中はスクロールする箱なので、外側（.book）の touch-action は効かない。
+   ここにも pan-y を付けて「縦はスクロール、横はめくる」をブラウザに伝える
+   （付けないと、横に動かした時点でブラウザが操作を取り上げ、めくりが中断される） */
+.scene[data-mode='single'] .page__scroll {
+  touch-action: pan-y;
+}
+
 .scene[data-mode='single'] .leaf,
 .scene[data-mode='single'] .book__base,
 .scene[data-mode='single'] .book__shadow {

@@ -674,8 +674,9 @@ export class Book {
     const totalY = e.clientY - d.startY;
 
     if (d.undecided) {
-      if (Math.hypot(totalX, totalY) < 9) return;
-      if (Math.abs(totalX) < Math.abs(totalY) * 1.2) {
+      if (Math.hypot(totalX, totalY) < 8) return;
+      // 少し斜めでも横向きが勝っていればめくる（縦が勝っていればスクロール）
+      if (Math.abs(totalX) < Math.abs(totalY)) {
         this.endDrag(); // 縦スクロールとして扱う
         return;
       }
@@ -703,7 +704,8 @@ export class Book {
       const rx = this.bookX(e.clientX) - PAGE_W + d.offset;
       d.leaf.angle = -Math.acos(clamp(rx / PAGE_W, -1, 1)) / DEG;
     } else {
-      const p = clamp((d.dir === 'next' ? -totalX : totalX) / (this.w * 0.9), 0, 1);
+      // 指の動きに対して紙が早めに持ち上がるよう、幅の 6 割で全部めくれる計算にする
+      const p = clamp((d.dir === 'next' ? -totalX : totalX) / (this.w * 0.6), 0, 1);
       d.leaf.angle = d.dir === 'next' ? -180 * p : -180 * (1 - p);
     }
     this.ensureLoop();
@@ -730,7 +732,8 @@ export class Book {
       complete = d.dir === 'next' ? angle < -90 || (d.vx < -0.45 && angle < -8) : angle > -90 || (d.vx > 0.45 && angle > -172);
     } else {
       const p = d.dir === 'next' ? -angle / 180 : 1 + angle / 180;
-      complete = p > 0.3 || (d.dir === 'next' ? d.vx < -0.4 : d.vx > 0.4);
+      // 1.5 割ほど（約 30px）動かすか、軽くはじけば（フリック）めくれる
+      complete = p > 0.15 || (d.dir === 'next' ? d.vx < -0.2 : d.vx > 0.2);
     }
     const dir = d.dir!;
     this.endDrag();
