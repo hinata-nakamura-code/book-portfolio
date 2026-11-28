@@ -12,3 +12,6 @@ preview.html
 
 .DS_Store
 Thumbs.db
+
+# 構成・運用メモ（アカウント情報を含むので非公開）
+docs/
