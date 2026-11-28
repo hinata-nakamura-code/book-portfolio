@@ -47,7 +47,10 @@ export const pageNo = {
   colophon: 16,
 } as const;
 
-const kanjiNum = ['一', '二', '三', '四', '五', '六'];
+export const kanjiNum = ['一', '二', '三', '四', '五', '六'];
+
+/** 1 文字ずつ縦に積む（writing-mode を使わない縦書き風。どのブラウザでも同じ見た目になる） */
+export const vstack = (text: string) => [...text].map((c) => `<span>${t(c)}</span>`).join('');
 
 const secLabel = (jp: string, en: string) => `<div class="sec-label">${t(jp)} — ${t(en)}</div>`;
 
@@ -56,22 +59,24 @@ const navLink = (key: string, inner: string, cls = '') =>
 
 /* ───────── 表紙 ───────── */
 
-export function coverFace(): string {
-  // 顔写真は第一章「経歴」に載せるので、表紙は「日」の紋だけ
-  const photo = `<span class="cover__monogram" aria-hidden="true">日</span>`;
+export function coverFace(single = false): string {
+  // スマホでは「めくれる」ことが伝わりにくいので、帯に開くボタンを置く
+  const action = single
+    ? `<button type="button" class="cover__open" data-goto="preface">${t(obi.open)} <span aria-hidden="true">→</span></button>
+      <div class="cover__hint">${t(obi.hintSingle)}</div>`
+    : `<div class="cover__hint">${t(obi.hint)} <span aria-hidden="true">→</span></div>`;
   return `
-  <div class="cover" role="img" aria-label="${attr(profile.coverTitle)} — 表紙">
+  <div class="cover"${single ? '' : ` role="img" aria-label="${attr(profile.coverTitle)} — 表紙"`}>
     <div class="cover__spine"></div>
     <div class="cover__title">
       <div class="cover__title-main mincho">${t(profile.coverTitle)}</div>
       <div class="cover__title-sub mincho">${t(profile.coverSubtitle)}</div>
     </div>
-    <div class="cover__photo">${photo}</div>
     <div class="cover__role mincho">${t(profile.coverRole)}</div>
     <div class="cover__obi">
       <div class="cover__catch mincho">${t(obi.catch)}</div>
       <div class="cover__body">${t(obi.body)}</div>
-      <div class="cover__hint">${t(obi.hint)} <span aria-hidden="true">→</span></div>
+      ${action}
     </div>
   </div>`;
 }
@@ -145,15 +150,15 @@ export function chapterIntroBody(ch: Chapter): string {
     </div>`;
 }
 
-/** スマホ（1ページ表示）用の章見出し */
+/** スマホ（1ページ表示）用の章見出し：左に見出し、右に縦の副題と大きな一文字 */
 export function chapterHeadSingle(ch: Chapter, index: number): string {
   return `
     ${ch.key === 'career' ? photoFrame('m-photo') : ''}
     <header class="m-head">
-      <div class="m-head__kanji mincho" aria-hidden="true">${t(ch.kanji)}</div>
-      <div class="m-head__text">
-        <div class="m-head__no">第${kanjiNum[index]}章　${t(ch.subtitle)}</div>
-        <h2 class="m-head__title mincho">${t(ch.title.replace(/\n/g, ''))}</h2>
+      <h2 class="m-head__title mincho"><span class="sr-only">第${kanjiNum[index]}章 ${t(ch.subtitle)}　</span>${t(ch.title)}</h2>
+      <div class="m-head__side" aria-hidden="true">
+        <span class="m-head__sub mincho">${vstack(ch.subtitle)}</span>
+        <span class="m-head__kanji mincho">${t(ch.kanji)}</span>
       </div>
     </header>
     <p class="m-lead">${t(ch.lead)}</p>

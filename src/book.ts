@@ -13,7 +13,19 @@ import { PageSound } from './sound';
 
 const PAGE_W = 480;
 const PAGE_H = 620;
-const SPREAD_MIN_SCALE = 0.72;
+/** 見開きをこれより小さく縮めないと入らない画面では、1 ページ表示にする（文字が小さくなりすぎるため） */
+const SPREAD_MIN_SCALE = 0.78;
+/** 1 ページ表示：本の下に出るしおりの高さ（選択中のしおりが少し長く出る分を含む） */
+const TABS_H = 46;
+/** 1 ページ表示：右側に見える紙の束の厚み */
+const STACK_W = 6;
+/** 1 ページ表示：本の最大幅（タブレットの縦向きなどで横に広がりすぎないように） */
+const SINGLE_MAX_W = 640;
+/** 見開き：紙の束が本の下にはみ出す分（下の一言と重ならないよう、その分も高さに含める） */
+const SPREAD_STACK_H = 22;
+
+/** 見開きを画面に収めるときの縮小率（横：本としおり、縦：本・紙の束・上下の一言） */
+const spreadScale = (vw: number, vh: number) => Math.min((vw - 32) / 1140, (vh - 110) / (PAGE_H + SPREAD_STACK_H));
 
 const DEG = Math.PI / 180;
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -106,7 +118,7 @@ export class Book {
   private shadowR!: HTMLDivElement;
   private shadowL!: HTMLDivElement;
   private tabs: HTMLButtonElement[] = [];
-  private pager!: HTMLDivElement;
+  private live!: HTMLElement;
 
   private mode: Mode = 'spread';
   private layout!: Layout;
@@ -140,7 +152,7 @@ export class Book {
   private detectMode(): Mode {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    const scale = Math.min((vw - 32) / 1140, (vh - 110) / 620);
+    const scale = spreadScale(vw, vh);
     const portrait = vh > vw * 1.1 && vw < 1024; // タブレットの縦向きなど
     return scale < SPREAD_MIN_SCALE || portrait ? 'single' : 'spread';
   }
@@ -155,9 +167,11 @@ export class Book {
     this.layout = buildLayout(this.mode);
     this.persp = this.mode === 'spread' ? 2400 : 1700;
 
+    const single = this.mode === 'single';
+    const soundBtn = `<button type="button" class="sound-toggle" aria-pressed="${this.sound.enabled}">${this.soundLabel()}</button>`;
     this.root.innerHTML = `
       <div class="scene" data-mode="${this.mode}">
-        <p class="hint hint--top">${this.mode === 'spread' ? 'しおりをクリック、またはページの端をつまんでめくってください' : ''}</p>
+        ${single ? '' : '<p class="hint hint--top">しおりをクリック、またはページの端をつまんでめくってください</p>'}
         <div class="stage"><div class="stage__scale">
           <div class="book no-anim" role="region" aria-roledescription="本" aria-label="中村日向作品集">
             <div class="book__base face face--front"></div>
@@ -170,13 +184,12 @@ export class Book {
             <button type="button" class="zone zone--prev-corner" data-zone="prev" aria-label="前のページへ"><span class="curl" aria-hidden="true"></span></button>
           </div>
         </div></div>
-        <div class="pager">
-          <button type="button" class="pager__btn" data-step="-1"><span aria-hidden="true">‹</span> 前へ</button>
-          <span class="pager__label" aria-live="polite"></span>
-          <button type="button" class="pager__btn" data-step="1">次へ <span aria-hidden="true">›</span></button>
-        </div>
-        <p class="hint hint--bottom">${this.mode === 'spread' ? 'キーボードの ← → でもめくれます' : '左右にスワイプしてめくれます'}</p>
-        <button type="button" class="sound-toggle" aria-pressed="${this.sound.enabled}">${this.soundLabel()}</button>
+        ${
+          single
+            ? `<div class="mbar"><p class="hint">スワイプでもめくれます</p>${soundBtn}</div>`
+            : `<p class="hint hint--bottom">キーボードの ← → でもめくれます</p>${soundBtn}`
+        }
+        <p class="sr-only" aria-live="polite" data-live></p>
       </div>`;
 
     this.scene = this.root.querySelector('.scene')!;
@@ -185,7 +198,7 @@ export class Book {
     this.baseEl = this.root.querySelector('.book__base')!;
     this.shadowR = this.root.querySelector('.book__shadow--r > div')!;
     this.shadowL = this.root.querySelector('.book__shadow--l > div')!;
-    this.pager = this.root.querySelector('.pager')!;
+    this.live = this.root.querySelector('[data-live]')!;
 
     this.baseEl.innerHTML = this.layout.base;
 
@@ -202,9 +215,14 @@ export class Book {
       b.type = 'button';
       b.className = 'tab';
       b.dataset.goto = ch.key;
+      // 1 文字ずつ並べる（見開きでは縦、スマホでは横）。writing-mode は使わない
       const label = document.createElement('span');
       label.className = 'tab__label';
-      label.textContent = ch.label;
+      for (const c of ch.label) {
+        const span = document.createElement('span');
+        span.textContent = c;
+        label.append(span);
+      }
       b.append(label);
       b.setAttribute('aria-label', `${ch.label}（${ch.subtitle}）の章へ`);
       if (this.mode === 'spread') {
@@ -236,12 +254,15 @@ export class Book {
     if (this.mode === 'spread') {
       this.w = PAGE_W;
       this.h = PAGE_H;
-      const scale = clamp(Math.min((vw - 32) / 1140, (vh - 110) / 620), 0.3, 1.2);
+      const scale = clamp(spreadScale(vw, vh), 0.3, 1.2);
       this.scene.style.setProperty('--scale', scale.toFixed(4));
     } else {
-      const tabW = 34;
-      this.w = Math.round(Math.min(vw - 14 - tabW, 560));
-      this.h = Math.round(Math.min(vh - 108, 900));
+      // 画面の高さは innerHeight に合わせる（iPhone の Safari ではツールバーを除いた、実際に見えている高さ）。
+      // 使える広さは CSS（.stage が残りの高さいっぱいに伸びる）で決まるので、それを測る
+      this.scene.style.height = `${vh}px`;
+      const r = this.stage.getBoundingClientRect();
+      this.w = Math.round(clamp(r.width - STACK_W, 240, SINGLE_MAX_W));
+      this.h = Math.round(Math.max(220, r.height - TABS_H));
       this.scene.style.setProperty('--pw', `${this.w}px`);
       this.scene.style.setProperty('--ph', `${this.h}px`);
       this.scene.style.setProperty('--cover-scale', (this.w / PAGE_W).toFixed(4));
@@ -365,10 +386,7 @@ export class Book {
     this.scene.dataset.section = key;
 
     const n = this.leaves.length;
-    const [prevBtn, nextBtn] = this.pager.querySelectorAll<HTMLButtonElement>('.pager__btn');
-    prevBtn.disabled = this.s === 0;
-    nextBtn.disabled = this.s === n;
-    this.pager.querySelector('.pager__label')!.textContent = this.sectionTitle(key);
+    this.live.textContent = this.sectionTitle(key);
     this.bookEl.classList.toggle('at-start', this.s === 0);
     this.bookEl.classList.toggle('at-end', this.s === n);
 
@@ -498,16 +516,19 @@ export class Book {
       active = true;
       return v;
     };
+    // 見開きでは右下（左の束は左下）にずらして厚みを出す。
+    // 1 ページ表示では下にしおりが並ぶので、右にだけずらす
+    const sp = this.mode === 'spread';
     const targets = new Map<Leaf, [number, number]>();
-    right.forEach((l, d) => targets.set(l, [depth(d), depth(d)]));
-    left.forEach((l, d) => targets.set(l, [this.mode === 'spread' ? -depth(d) : 0, depth(d)]));
+    right.forEach((l, d) => targets.set(l, [depth(d), sp ? depth(d) : 0]));
+    left.forEach((l, d) => targets.set(l, [sp ? -depth(d) : 0, sp ? depth(d) : 0]));
     for (const l of this.leaves) {
       const [tx, ty] = targets.get(l) ?? [0, 0];
       l.dx = approach(l.dx, tx);
       l.dy = approach(l.dy, ty);
     }
     this.baseDx = approach(this.baseDx, depth(right.length));
-    this.baseEl.style.transform = `translate(${this.baseDx.toFixed(2)}px, ${this.baseDx.toFixed(2)}px)`;
+    this.baseEl.style.transform = `translate(${this.baseDx.toFixed(2)}px, ${sp ? this.baseDx.toFixed(2) : 0}px)`;
     this.baseEl.style.setProperty('--dim', String(Math.min(right.length, maxDepth) * 0.03));
     this.baseEl.style.zIndex = String(100 - 2 * right.length);
 
@@ -549,11 +570,13 @@ export class Book {
       else z = 130 - left.indexOf(l);
       l.el.style.zIndex = String(z);
 
+      // 1 ページ表示では、めくり終えた紙は描かない（本を中央に置くので、左にはみ出して見えてしまう）。
+      // 子要素に visibility: visible を指定すると親の hidden より優先されるので、表・裏とも明示的に消す
+      const gone = this.mode === 'single' && l.atRest && l.angle === -180;
       const showBack = l.angle <= -90;
-      l.front.style.visibility = showBack ? 'hidden' : 'visible';
-      l.back.style.visibility = showBack ? 'visible' : 'hidden';
-      // 1 ページ表示では、めくり終えた紙は画面外なので描画しない
-      l.el.style.visibility = this.mode === 'single' && l.atRest && l.angle === -180 ? 'hidden' : 'visible';
+      l.front.style.visibility = !gone && !showBack ? 'visible' : 'hidden';
+      l.back.style.visibility = !gone && showBack ? 'visible' : 'hidden';
+      l.el.style.visibility = gone ? 'hidden' : 'visible';
 
       const lifted = !l.atRest;
       l.el.style.setProperty('--shade', lifted ? sin.toFixed(3) : '0');
@@ -818,13 +841,6 @@ export class Book {
     });
     cover?.addEventListener('pointerleave', (e) => {
       if (e.pointerType === 'mouse' && !this.drag && this.s === 0) this.tease(false);
-    });
-
-    this.pager.addEventListener('click', (e) => {
-      const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-step]');
-      if (!btn) return;
-      if (btn.dataset.step === '1') this.next();
-      else this.prev();
     });
 
     this.root.querySelector('.sound-toggle')!.addEventListener('click', (e) => {
