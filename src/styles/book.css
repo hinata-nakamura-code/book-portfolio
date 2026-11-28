@@ -478,3 +478,46 @@
   white-space: nowrap;
   border: 0;
 }
+
+/* 縦向きのボタン表記（横長の画面でだけ使う） */
+.sound-toggle__v {
+  display: none;
+}
+
+/* ════════ スマホの横向き（背の低い横長の画面）════════
+   下の一言の行をなくして本を高くし、めくる音のボタンは本の右の余白に縦に置く */
+@media (max-height: 520px) and (orientation: landscape) {
+  .scene[data-mode='single'] .mbar .hint {
+    display: none;
+  }
+
+  .scene[data-mode='single'] .mbar {
+    display: contents;
+  }
+
+  /* 右にボタンの場所（約 52px）を空けて、本は真ん中に */
+  .scene[data-mode='single'] .stage {
+    max-width: min(646px, calc(100% - 112px));
+  }
+
+  .scene[data-mode='single'] .sound-toggle {
+    position: fixed;
+    top: 50%;
+    right: max(10px, env(safe-area-inset-right));
+    transform: translateY(-50%);
+    padding: 10px 6px;
+    border-radius: 999px;
+    line-height: 1.15;
+  }
+
+  .scene[data-mode='single'] .sound-toggle__h {
+    display: none;
+  }
+
+  .scene[data-mode='single'] .sound-toggle__v {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+  }
+}

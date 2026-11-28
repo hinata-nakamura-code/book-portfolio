@@ -168,7 +168,7 @@ export class Book {
     this.persp = this.mode === 'spread' ? 2400 : 1700;
 
     const single = this.mode === 'single';
-    const soundBtn = `<button type="button" class="sound-toggle" aria-pressed="${this.sound.enabled}">${this.soundLabel()}</button>`;
+    const soundBtn = `<button type="button" class="sound-toggle" aria-label="めくる音" aria-pressed="${this.sound.enabled}">${this.soundLabel()}</button>`;
     this.root.innerHTML = `
       <div class="scene" data-mode="${this.mode}">
         ${single ? '' : '<p class="hint hint--top">しおりをクリック、またはページの端をつまんでめくってください</p>'}
@@ -244,7 +244,10 @@ export class Book {
   }
 
   private soundLabel(): string {
-    return `<span aria-hidden="true">♪</span> めくる音：${this.sound.enabled ? 'オン' : 'オフ'}`;
+    const state = this.sound.enabled ? 'オン' : 'オフ';
+    // 横長の画面では、右の余白に縦向きのボタンとして置く（縦書きは writing-mode を使わず 1 文字ずつ積む）
+    const v = [...`めくる音${state}`].map((c) => `<span>${c}</span>`).join('');
+    return `<span class="sound-toggle__h"><span aria-hidden="true">♪</span> めくる音：${state}</span><span class="sound-toggle__v" aria-hidden="true"><span>♪</span>${v}</span>`;
   }
 
   /** 画面サイズに合わせて本の大きさを決める */
@@ -908,19 +911,27 @@ export class Book {
     });
 
     let resizeTimer = 0;
-    window.addEventListener('resize', () => {
+    let settleTimer = 0;
+    const relayout = () => {
+      const mode = this.detectMode();
+      if (mode !== this.mode) {
+        const key = this.layout.sections[this.s] ?? 'cover';
+        this.mode = mode;
+        this.build(key);
+      } else {
+        this.measure();
+      }
+    };
+    const onResize = () => {
       clearTimeout(resizeTimer);
-      resizeTimer = window.setTimeout(() => {
-        const mode = this.detectMode();
-        if (mode !== this.mode) {
-          const key = this.layout.sections[this.s] ?? 'cover';
-          this.mode = mode;
-          this.build(key);
-        } else {
-          this.measure();
-        }
-      }, 120);
-    });
+      clearTimeout(settleTimer);
+      resizeTimer = window.setTimeout(relayout, 120);
+      // iPhone を横に倒した直後は、ツールバーの出入りで見えている高さがあとから変わるので、少し待ってもう一度測る
+      settleTimer = window.setTimeout(relayout, 600);
+    };
+    window.addEventListener('resize', onResize);
+    window.addEventListener('orientationchange', onResize);
+    window.visualViewport?.addEventListener('resize', onResize);
   }
 
   private composeMail(form: HTMLFormElement): void {
