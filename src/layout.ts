@@ -5,7 +5,7 @@
  * 見開き s では、左ページ = leaves[s-1].back、右ページ = leaves[s].front。
  * すべてめくり終えたときの右ページは base（裏見返し）。
  */
-import { chapters } from './content';
+import { bookTouches, chapters, profile } from './content';
 import {
   chapterBody,
   chapterHeadSingle,
@@ -36,11 +36,18 @@ export interface Layout {
 
 const closeBtn = `<button type="button" class="close-btn" data-goto="cover"><span aria-hidden="true">←</span> 本を閉じる（表紙へ）</button>`;
 
-const rightPage = (body: string, no?: number) =>
-  `<div class="page page--right"><div class="page__inner">${body}</div>${no ? `<div class="page__no">${no}</div>` : ''}</div>`;
+/** 柱（ページ上の余白の小さな見出し）。bookTouches.hashira が false なら出さない */
+const hashira = (text?: string) => (text && bookTouches.hashira ? `<div class="page__hashira mincho" aria-hidden="true">${text}</div>` : '');
 
-const leftPage = (body: string, no?: number) =>
-  `<div class="page page--left"><div class="page__inner">${body}</div>${closeBtn}${no ? `<div class="page__no">${no}</div>` : ''}</div>`;
+const rightPage = (body: string, no?: number, head?: string) =>
+  `<div class="page page--right">${hashira(head)}<div class="page__inner">${body}</div>${no ? `<div class="page__no">${no}</div>` : ''}</div>`;
+
+const leftPage = (body: string, no?: number, head?: string) =>
+  `<div class="page page--left">${hashira(head)}<div class="page__inner">${body}</div>${closeBtn}${no ? `<div class="page__no">${no}</div>` : ''}</div>`;
+
+/** 柱の文字：左ページ（偶数）は書名、右ページ（奇数）は章名。本の作りにならう */
+const bookHashira = profile.coverTitle;
+const chapterHashira = (i: number) => `第${kanjiNum[i]}章　${chapters[i].label}`;
 
 /** 章のキー → 短い呼び名（ページ送りのボタンに使う） */
 const shortName = (key: string): string =>
@@ -81,14 +88,21 @@ export function buildLayout(mode: Mode): Layout {
 function buildSpread(): Layout {
   const leaves: LeafSpec[] = [];
   // 表紙の裏 = まえがき、1 枚目の表 = 目次
-  leaves.push({ front: `<div class="page page--cover">${coverFace()}</div>`, back: leftPage(prefaceBody(), pageNo.preface) });
+  const vertical = bookTouches.verticalPreface;
+  leaves.push({ front: `<div class="page page--cover">${coverFace()}</div>`, back: leftPage(prefaceBody(vertical), pageNo.preface) });
   chapters.forEach((ch, i) => {
-    const prevFront = i === 0 ? rightPage(tocBody(), pageNo.toc) : rightPage(chapterBody(chapters[i - 1].key), pageNo.chapterBody(i - 1));
-    leaves.push({ front: prevFront, back: leftPage(chapterIntroBody(ch), pageNo.chapterIntro(i)) });
+    const prevFront =
+      i === 0
+        ? rightPage(tocBody(), pageNo.toc)
+        : rightPage(chapterBody(chapters[i - 1].key), pageNo.chapterBody(i - 1), chapterHashira(i - 1));
+    leaves.push({ front: prevFront, back: leftPage(chapterIntroBody(ch), pageNo.chapterIntro(i), bookHashira) });
   });
   // 最後の章の本文の裏 = あとがき（奥付）
   const last = chapters.length - 1;
-  leaves.push({ front: rightPage(chapterBody(chapters[last].key), pageNo.chapterBody(last)), back: leftPage(colophonBody(), pageNo.colophon) });
+  leaves.push({
+    front: rightPage(chapterBody(chapters[last].key), pageNo.chapterBody(last), chapterHashira(last)),
+    back: leftPage(colophonBody(vertical), pageNo.colophon),
+  });
 
   return {
     mode: 'spread',

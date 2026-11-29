@@ -3,6 +3,7 @@
  * 見た目は styles/pages.css、文言は content.ts にある。
  */
 import {
+  bookTouches,
   career,
   careerProfile,
   certifications,
@@ -33,7 +34,9 @@ export function t(text: string): string {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
-    .replace(/\n/g, '<br>');
+    .replace(/\n/g, '<br>')
+    // **強調** … 大事なところ（実績の数字など）を色と太さで目立たせる
+    .replace(/\*\*(.+?)\*\*/g, '<strong class="em">$1</strong>');
 }
 
 const attr = (text: string) => t(text).replace(/<br>/g, ' ');
@@ -83,14 +86,14 @@ export function coverFace(single = false): string {
 
 /* ───────── 左ページ：まえがき ───────── */
 
-export function prefaceBody(): string {
+export function prefaceBody(vertical = false): string {
   return `
-    <div class="preface">
+    <div class="preface${vertical ? ' preface--v' : ''}">
       <div class="preface__head">
         <div class="mincho preface__title">${t(preface.title)}</div>
         <div class="preface__rule"></div>
       </div>
-      ${preface.paragraphs.map((p) => `<p>${t(p)}</p>`).join('')}
+      ${preface.paragraphs.map((p) => `<p>${t(vertical ? p.replace(/\n/g, '') : p)}</p>`).join('')}
       <div class="preface__sign mincho">${t(profile.name)}</div>
     </div>`;
 }
@@ -341,7 +344,14 @@ function contactBody(): string {
     </div>`;
 }
 
+/** 章の終わりの飾り（bookTouches.chapterEnd） */
+const chapterEndMark = () => (bookTouches.chapterEnd ? `<div class="chapter-end" aria-hidden="true">◇</div>` : '');
+
 export function chapterBody(key: ChapterKey): string {
+  return chapterBodyInner(key) + chapterEndMark();
+}
+
+function chapterBodyInner(key: ChapterKey): string {
   switch (key) {
     case 'career':
       return careerBody();
@@ -360,9 +370,9 @@ export function chapterBody(key: ChapterKey): string {
 
 /* ───────── 奥付・終わりのページ ───────── */
 
-export function colophonBody(): string {
+export function colophonBody(vertical = false): string {
   return `
-    <div class="colophon">
+    <div class="colophon${vertical ? ' colophon--v' : ''}">
       <p class="colophon__thanks mincho">最後までお読みいただき、<br>ありがとうございました。</p>
       <div class="colophon__box">
         <div class="colophon__title mincho">${t(profile.coverTitle)}</div>

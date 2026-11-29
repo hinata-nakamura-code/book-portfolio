@@ -70,22 +70,9 @@
 
 .close-btn {
   position: absolute;
-  left: 22px;
-  bottom: 18px;
+  left: 28px;
+  bottom: 14px;
   z-index: 2;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--accent);
-  cursor: pointer;
-  border: 1.5px solid var(--accent);
-  border-radius: 4px;
-  padding: 7px 13px;
-  background: var(--accent-bg);
-  letter-spacing: 0.05em;
-}
-
-.close-btn:hover {
-  background: #fbe9e1;
 }
 
 /* ════════════════ 表紙 ════════════════ */
@@ -1180,14 +1167,6 @@
 }
 
 .btn-outline {
-  border: 1.5px solid var(--accent);
-  color: var(--accent);
-  background: var(--accent-bg);
-  border-radius: 4px;
-  padding: 8px 18px;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
 }
 
 /* ════════════════ 1 ページ表示 ════════════════ */
@@ -1234,15 +1213,6 @@
 
 .m-bar__cover {
   flex: none;
-  font-size: 12px;
-  color: var(--accent);
-  background: var(--accent-bg);
-  border: 1.2px solid var(--accent);
-  border-radius: 4px;
-  padding: 4px 10px;
-  cursor: pointer;
-  white-space: nowrap;
-  letter-spacing: 0.04em;
 }
 
 .m-bar__label {
@@ -1347,21 +1317,10 @@
 
 .m-foot__btn {
   justify-self: start;
-  font-size: 12.5px;
-  color: var(--accent);
-  background: var(--accent-bg);
-  border: 1.2px solid var(--accent);
-  border-radius: 4px;
-  padding: 6px 10px;
-  cursor: pointer;
-  white-space: nowrap;
 }
 
 .m-foot__btn--next {
   justify-self: end;
-  color: #fff;
-  background: var(--accent);
-  border-color: var(--accent-d);
 }
 
 /* ───────── スマホの表紙：拡大縮小せず、画面の大きさに合わせて並べ直す ───────── */
@@ -1486,4 +1445,143 @@
     margin-top: 0;
     flex: none;
   }
+}
+
+/* 文中の強調（content.ts の **〜**）：実績の数字などを、朱色の太字で目立たせる */
+.em {
+  font-weight: 700;
+  color: var(--accent-d);
+}
+
+/* ════════════════ 本らしさの演出（content.ts の bookTouches で切り替え） ════════════════ */
+
+/* 柱：ページ上の余白に、小さく書名・章名。外側（左ページは左、右ページは右）に寄せる */
+.page__hashira {
+  position: absolute;
+  top: 13px;
+  font-size: 9.5px;
+  letter-spacing: 0.24em;
+  color: #9a917c;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.page--left .page__hashira {
+  left: 34px;
+}
+
+.page--right .page__hashira {
+  right: 34px;
+}
+
+/* 章の終わりの飾り。見開きでは本文がページいっぱいなので、ノンブルと同じ高さの外側の角に置く */
+.page--right .chapter-end {
+  position: absolute;
+  right: 0;
+  bottom: -27px;
+  margin: 0;
+  font-size: 9px;
+  letter-spacing: 0.6em;
+  text-indent: 0;
+}
+
+.chapter-end {
+  margin-top: 14px;
+  text-align: center;
+  font-size: 11px;
+  letter-spacing: 1.2em;
+  text-indent: 1.2em;
+  color: #b8ae96;
+}
+
+.chapter-end::before,
+.chapter-end::after {
+  content: '◇';
+}
+
+/* 縦書きのまえがき：右から左へ読み進める */
+.preface--v {
+  writing-mode: vertical-rl;
+  height: 100%;
+  gap: 0;
+  padding: 2px 4px 34px 0;
+}
+
+.preface--v .preface__head {
+  margin: 0 0 0 12px;
+}
+
+.preface--v .preface__title {
+  letter-spacing: 0.3em;
+}
+
+.preface--v .preface__rule {
+  width: 1px;
+  height: auto;
+}
+
+.preface--v p {
+  font-size: 12.5px;
+  line-height: 1.8;
+  letter-spacing: 0.05em;
+  margin: 0 0 0 9px;
+}
+
+.preface--v .preface__sign {
+  align-self: flex-end;
+  margin: 0 0 0 0;
+  padding-top: 0;
+}
+
+/* 縦書きのあとがき：お礼の言葉を右上から縦に。奥付の枠は下に横書きのまま（本の奥付にならう） */
+.colophon--v {
+  justify-content: space-between;
+}
+
+.colophon--v .colophon__thanks {
+  writing-mode: vertical-rl;
+  align-self: flex-end;
+  font-size: 19px;
+  line-height: 2;
+  letter-spacing: 0.18em;
+  margin-top: 6px;
+}
+
+/* ════════════════ 本の中のリンク（表紙へ・本を閉じる・前後のページ） ════════════════
+   ボタンの枠や背景はつけず、紙面になじむ明朝の文字＋細い下線にする。
+   色（朱色）と下線でリンクとわかり、触れると下線が濃くなる */
+.close-btn,
+.btn-outline,
+.m-bar__cover,
+.m-foot__btn {
+  display: inline-block;
+  padding: 6px 2px;
+  border: none;
+  border-radius: 0;
+  background: none;
+  color: var(--accent);
+  font-family: var(--font-mincho);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: rgba(179, 64, 42, 0.35);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  transition: text-decoration-color 0.15s, color 0.15s;
+}
+
+.close-btn:hover,
+.btn-outline:hover,
+.m-bar__cover:hover,
+.m-foot__btn:hover {
+  color: var(--accent-d);
+  text-decoration-color: currentColor;
+}
+
+
+.btn-outline {
+  font-size: 13.5px;
 }
